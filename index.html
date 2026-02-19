@@ -1,0 +1,511 @@
+
+<!--
+===========================================================
+Desarrollado Por: Cristian M. Veliz Cano
+Versión del Soft: Web V-01
+Nombre del Soft: Lector de PDFs 2026
+Este es un lector de PDFs moderno, rápido y funcional, diseñado para la web y optimizado para una experiencia de usuario superior en 2026.
+Con este software podremos:
+                
+Cargar y visualizar archivos PDF directamente desde el navegador.
+Navegar entre las páginas del documento.
+Buscar palabras o frases específicas dentro del PDF.
+Cambiar entre un tema visual claro y oscuro.
+Disfrutar de un diseño que se adapta a tu ordenador o a tu móvil.
+E intercambiar de archivos PDF, Limpiamos, y Listo, podremos cambiar, a Otro Archivo PDF.
+
+Your site is live at https://speedtige.github.io/Lectorr-Para-PDF-s/
+===========================================================
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lector PDFs 2026</title>
+    
+    <!-- Google Fonts para un look más moderno -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- TEMA Y VARIABLES --- */
+        :root {
+            --bg-color: #1e1e1e;
+            --container-bg: #2d2d30;
+            --widget-bg: #3c3c3c;
+            --text-color: #f1f1f1;
+            --primary-color: #007acc;
+            --primary-hover: #1ba1e2;
+            --primary-pressed: #004578;
+            --border-color: #5a5a5a;
+            --disabled-color: #a0a0a0;
+            --font-family: 'Roboto', sans-serif;
+            --font-size: 14px;
+            --pdf-bg: #404040;
+        }
+
+        body.light-theme {
+            --bg-color: #f0f0f0;
+            --container-bg: #ffffff;
+            --widget-bg: #f0f0f0;
+            --text-color: #111111;
+            --primary-color: #005cb2;
+            --primary-hover: #0078d4;
+            --primary-pressed: #004578;
+            --border-color: #cccccc;
+            --disabled-color: #888888;
+            --pdf-bg: #e9e9e9;
+        }
+
+        /* --- ESTRUCTURA Y RESPONSIVIDAD --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            font-size: var(--font-size);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            max-width: 1400px;
+            margin: 1rem auto;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--container-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .main-header h1 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 1rem;
+            background-color: var(--widget-bg);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .pdf-viewer-wrapper {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--pdf-bg);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow: auto;
+            position: relative;
+            min-height: 400px;
+        }
+
+        #pdf-canvas {
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* --- WIDGETS --- */
+        input[type="file"], button, select {
+            background-color: var(--widget-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            border: none;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:active {
+            background-color: var(--primary-pressed);
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: var(--widget-bg);
+            color: var(--disabled-color);
+            cursor: not-allowed;
+        }
+
+        #page-num-input {
+            width: 60px;
+            text-align: center;
+        }
+        
+        .search-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        #search-input {
+            flex-grow: 1;
+            min-width: 150px;
+        }
+
+        /* --- MODAL --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: var(--container-bg);
+            margin: 10% auto;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            color: var(--text-color);
+            font-size: 28px;
+            font-weight: bold;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .close-btn:hover {
+            color: var(--primary-hover);
+        }
+
+        /* --- RESPONSIVIDAD --- */
+        @media (max-width: 768px) {
+            .app-container {
+                margin: 0;
+                border-radius: 0;
+                padding: 1rem;
+            }
+            .controls-row {
+                gap: 5px;
+            }
+            button, input[type="file"] {
+                font-size: 0.9rem;
+                padding: 6px 10px;
+            }
+        }
+    </style>    
+    <link rel="icon" type="favicon.ico" href="favicon.ico">
+</head>
+<body>
+    <div class="app-container">
+        <header class="main-header">
+            <h1>Lector de PDFs 2026</h1>
+            <div class="header-controls">
+                <button id="theme-toggle" title="Cambiar Tema (Claro/Oscuro)">🌙</button>
+                <button id="clearAll" title="Limpiar todo">🧹</button>
+                <button id="info-btn" title="Información del Lector">ℹ️</button>
+            </div>
+        </header>
+
+        <main>
+            <div class="controls-row">
+                <input type="file" id="file-input" accept=".pdf" title="Cargar un archivo PDF">
+                <button id="prev-page-btn" title="Página Anterior">⬅️ Ant.</button>
+                <input type="number" id="page-num-input" value="1" min="1" title="Número de página">
+                <span id="page-count"></span>
+                <button id="next-page-btn" title="Página Siguiente">Sig. ➡️</button>
+                <div class="search-container">
+                    <input type="text" id="search-input" placeholder="Buscar en el documento...">
+                    <button id="search-find-btn" title="Buscar">🔍</button>
+                </div>
+            </div>
+
+            <div class="pdf-viewer-wrapper">
+                <canvas id="pdf-canvas"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal para la información de la app -->
+    <div id="info-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Información del Software</h2>
+            <div class="modal-body">
+                <p><strong>Desarrollado Por:</strong> Cristian M. Veliz Cano</p>
+                <p><strong>Versión del Soft:</strong> Web V-01</p>
+                <p><strong>Nombre del Soft:</strong> Lector de PDFs 2026</p>
+                <hr>
+                <p>Este es un lector de PDFs moderno, rápido y funcional, diseñado para la web y optimizado para una experiencia de usuario superior en 2026.</p>
+                <p>Con este software podremos:</p>
+                <ul>
+                    <li>Cargar y visualizar archivos PDF directamente desde el navegador.</li>
+                    <li>Navegar entre las páginas del documento.</li>
+				<li>Buscar palabras o frases específicas dentro del PDF.</li>
+                <li>Cambiar entre un tema visual claro y oscuro.</li>
+                <li>Disfrutar de un diseño que se adapta a tu ordenador o a tu móvil.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+	<!-- Cargar la librería PDF.js -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+	<script>
+	    document.addEventListener('DOMContentLoaded', () => {
+	        // --- CONFIGURACIÓN INICIAL ---
+	        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+	        // --- ELEMENTOS DEL DOM ---
+	        const fileInput = document.getElementById('file-input');
+	        const canvas = document.getElementById('pdf-canvas');
+	        const ctx = canvas.getContext('2d');
+	        const prevPageBtn = document.getElementById('prev-page-btn');
+	        const nextPageBtn = document.getElementById('next-page-btn');
+	        const pageNumInput = document.getElementById('page-num-input');
+	        const pageCountSpan = document.getElementById('page-count');
+	        const searchInput = document.getElementById('search-input');
+	        const searchFindBtn = document.getElementById('search-find-btn');
+	        const themeToggleBtn = document.getElementById('theme-toggle');
+	        const infoBtn = document.getElementById('info-btn');
+	        const infoModal = document.getElementById('info-modal');
+	        const closeBtns = document.querySelectorAll('.close-btn');
+	        const clearBtn = document.getElementById('clearAll');
+
+	        // --- ESTADO DE LA APLICACIÓN ---
+	        let pdfDoc = null;
+	        let pageNum = 1;
+	        let pageRendering = false;
+	        let pageNumPending = null;
+	        let scale = 1.5;
+	        let searchResults = [];
+	        let currentSearchIndex = -1;
+
+	        // --- FUNCIONES PRINCIPALES ---
+	        const renderPage = (num) => {
+	            pageRendering = true;
+	            pdfDoc.getPage(num).then(page => {
+	                const viewport = page.getViewport({ scale: scale });
+	                canvas.height = viewport.height;
+	                canvas.width = viewport.width;
+
+	                const renderContext = {
+	                    canvasContext: ctx,
+	                    viewport: viewport
+	                };
+	                const renderTask = page.render(renderContext);
+
+	                renderTask.promise.then(() => {
+	                    pageRendering = false;
+	                    if (pageNumPending !== null) {
+	                        renderPage(pageNumPending);
+	                        pageNumPending = null;
+	                    }
+	                });
+	            });
+
+	            pageNumInput.value = num;
+	        };
+
+	        const queueRenderPage = (num) => {
+	            if (pageRendering) {
+	                pageNumPending = num;
+	            } else {
+	                renderPage(num);
+	            }
+	        };
+
+	        const prevPage = () => {
+	            if (pageNum <= 1) return;
+	            pageNum--;
+	            queueRenderPage(pageNum);
+	            highlightSearchResult();
+	        };
+
+	        const nextPage = () => {
+	            if (pageNum >= pdfDoc.numPages) return;
+	            pageNum++;
+	            queueRenderPage(pageNum);
+	            highlightSearchResult();
+	        };
+
+	        const loadPdf = (url) => {
+	            pdfjsLib.getDocument(url).promise.then(doc => {
+	                pdfDoc = doc;
+	                pageCountSpan.textContent = `/ ${doc.numPages}`;
+	                pageNum = 1;
+	                queueRenderPage(pageNum);
+	                prevPageBtn.disabled = false;
+	                nextPageBtn.disabled = false;
+	                pageNumInput.disabled = false;
+	                clearBtn.disabled = false;
+	            }).catch(err => {
+	                console.error('Error al cargar el PDF:', err);
+	                alert('No se pudo cargar el archivo PDF. Revisa que el archivo sea válido.');
+	            });
+	        };
+
+			const clearAll = () => {
+			    if (pdfDoc) {
+			        pdfDoc.destroy();
+			        pdfDoc = null;
+			    }
+
+			    ctx.clearRect(0, 0, canvas.width, canvas.height);
+			    canvas.width = 0;
+			    canvas.height = 0;
+
+			    pageNum = 1;
+			    pageNumPending = null;
+
+			    pageNumSpan.textContent = 0;
+			    pageCountSpan.textContent = 0;
+
+			    prevPageBtn.disabled = true;
+			    nextPageBtn.disabled = true;
+			    clearBtn.disabled = true;
+
+			    fileInput.value = "";
+			};
+
+	        const searchInPdf = () => {
+	            const query = searchInput.value.trim();
+	            if (!query || !pdfDoc) return;
+	            
+	            searchResults = [];
+	            currentSearchIndex = -1;
+	            
+	            for (let i = 1; i <= pdfDoc.numPages; i++) {
+	                pdfDoc.getPage(i).then(page => {
+	                    return page.getTextContent();
+	                }).then(textContent => {
+	                    const text = textContent.items.map(item => item.str).join(' ');
+	                    if (text.toLowerCase().includes(query.toLowerCase())) {
+	                        searchResults.push(i);
+	                    }
+	                });
+	            }
+	            alert(`Búsqueda completada. Se encontraron ${searchResults.length} resultados.`);
+	        };
+	        
+	        const highlightSearchResult = () => {
+	            // Esta es una simplificación. El resaltado real requiere dibujar sobre el canvas.
+	            // Por ahora, simplemente nos movemos a la página del resultado.
+	            if (searchResults.length > 0 && currentSearchIndex >= 0) {
+	                pageNum = searchResults[currentSearchIndex];
+	                queueRenderPage(pageNum);
+	            }
+	        };
+
+	        // --- EVENT LISTENERS ---
+	        fileInput.addEventListener('change', (e) => {
+	            const file = e.target.files[0];
+	            if (file && file.type === 'application/pdf') {
+	                const fileURL = URL.createObjectURL(file);
+	                loadPdf(fileURL);
+	            } else {
+	                alert('Por favor, selecciona un archivo PDF válido.');
+	            }
+	        });
+
+	        prevPageBtn.addEventListener('click', prevPage);
+	        nextPageBtn.addEventListener('click', nextPage);
+	        clearBtn.addEventListener('click', clearAll);
+	        searchFindBtn.addEventListener('click', searchInPdf);
+	        
+	        pageNumInput.addEventListener('change', (e) => {
+	            const newPageNum = parseInt(e.target.value, 10);
+	            if (pdfDoc && newPageNum >= 1 && newPageNum <= pdfDoc.numPages) {
+	                pageNum = newPageNum;
+	                queueRenderPage(pageNum);
+	            } else {
+	                e.target.value = pageNum;
+	            }
+	        });
+	        
+	        themeToggleBtn.addEventListener('click', () => {
+	            document.body.classList.toggle('light-theme');
+	            themeToggleBtn.textContent = document.body.classList.contains('light-theme') ? '☀️' : '🌙';
+	        });
+
+	        infoBtn.addEventListener('click', () => {
+	            infoModal.style.display = 'block';
+	        });
+
+	        closeBtns.forEach(btn => {
+	            btn.addEventListener('click', (e) => {
+	                e.target.closest('.modal').style.display = 'none';
+	            });
+	        });
+
+	        window.addEventListener('click', (e) => {
+	            if (e.target.classList.contains('modal')) {
+	                e.target.style.display = 'none';
+	            }
+	        });
+
+	        // --- INICIALIZACIÓN ---
+	        prevPageBtn.disabled = true;
+	        nextPageBtn.disabled = true;
+	        pageNumInput.disabled = true;
+	        clearBtn.disabled = true;
+	    });
+	</script>
+</body>
+</html>
+                   
